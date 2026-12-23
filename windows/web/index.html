@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yota Health</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <nav id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">YH</div>
+      <div>
+        <div class="brand-name">Yota&nbsp;Health</div>
+        <div class="brand-sub" id="brandSub">OBD-II diagnostics</div>
+      </div>
+    </div>
+    <button class="nav-item active" data-view="connect"><span class="ni-dot"></span>Connect</button>
+    <button class="nav-item" data-view="dashboard" disabled>Dashboard</button>
+    <button class="nav-item" data-view="codes" disabled>Trouble Codes</button>
+    <button class="nav-item" data-view="health" disabled>Health Check</button>
+    <button class="nav-item" data-view="garage">Garage</button>
+    <button class="nav-item" data-view="settings">Settings</button>
+    <div class="nav-spacer"></div>
+    <div id="connPill" class="conn-pill off">
+      <span class="conn-led"></span><span id="connText">Not connected</span>
+    </div>
+  </nav>
+
+  <main id="main">
+    <!-- CONNECT -->
+    <section class="view active" id="view-connect">
+      <header class="view-head"><h1>Connect</h1><p class="sub">Link the app to your Veepeak OBDCheck BLE adapter.</p></header>
+      <div class="grid2">
+        <div class="card">
+          <h2>Adapters</h2>
+          <div id="connStatus" class="status-line">Bluetooth idle.</div>
+          <div id="deviceList" class="device-list"></div>
+          <div class="row-btns">
+            <button class="btn" id="btnScan">Scan for adapters</button>
+            <button class="btn ghost" id="btnDemo">Try demo truck</button>
+          </div>
+          <label class="field">
+            <span>Protocol</span>
+            <select id="protocolSel">
+              <option value="0">Automatic (try first)</option>
+              <option value="3">ISO 9141-2 (typical 1996-2000 Toyota)</option>
+              <option value="4">KWP2000 slow init</option>
+              <option value="5">KWP2000 fast init</option>
+              <option value="2">J1850 VPW</option>
+            </select>
+          </label>
+          <p class="hint">Leave on Automatic first. If detection fails on these trucks, choose ISO 9141-2. The first connection can take 10-30 seconds.</p>
+        </div>
+        <div class="card">
+          <h2>Before you connect</h2>
+          <ol class="steps">
+            <li>Plug the adapter into the 16-pin port under the dash (driver side).</li>
+            <li>Turn the key to ON - engine running is best for live data.</li>
+            <li>Make sure the adapter is paired in Windows Bluetooth settings, then Scan here.</li>
+            <li>Don't operate the app while driving.</li>
+          </ol>
+          <div id="linkInfo" class="link-info hidden">
+            <h3>Vehicle link</h3>
+            <table class="kv"><tbody id="linkTable"></tbody></table>
+            <button class="btn danger" id="btnDisconnect">Disconnect</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section class="view" id="view-dashboard">
+      <header class="view-head">
+        <h1>Dashboard</h1>
+        <div class="head-actions">
+          <span id="pollRate" class="muted"></span>
+          <button class="btn ghost" id="btnGauges">Choose gauges</button>
+          <button class="btn ghost" id="btnRecord">Record</button>
+        </div>
+      </header>
+      <div id="gaugeGrid" class="gauge-grid"></div>
+      <div id="gaugePicker" class="picker hidden"></div>
+    </section>
+
+    <!-- CODES -->
+    <section class="view" id="view-codes">
+      <header class="view-head"><h1>Trouble Codes</h1>
+        <div class="head-actions">
+          <button class="btn" id="btnScanCodes">Scan for codes</button>
+          <button class="btn danger" id="btnClear" disabled>Clear codes</button>
+        </div>
+      </header>
+      <div class="grid2">
+        <div>
+          <div id="codesStatus" class="status-line">Scan to read stored and pending codes.</div>
+          <div id="codeLists"></div>
+          <div class="card sub-tools">
+            <button class="btn ghost" id="btnFreeze">Freeze frame</button>
+            <button class="btn ghost" id="btnReadiness">Readiness monitors</button>
+          </div>
+          <div id="extraPanel"></div>
+        </div>
+        <div id="codeDetail" class="card detail-empty">
+          <p class="muted">Select a code to see what it means, whether it's safe to drive, likely causes and a fix order.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- HEALTH -->
+    <section class="view" id="view-health">
+      <header class="view-head"><h1>Health Check</h1>
+        <div class="head-actions"><button class="btn" id="btnHealth">Run health check</button></div>
+      </header>
+      <p class="hint">Engine warm, parked, in Park/Neutral, A/C and accessories off. Reads sensors for ~45 seconds, then your codes and monitors, and scores the truck against healthy ranges for its engine.</p>
+      <div id="healthProgress" class="progress hidden"><div class="bar"><div></div></div><span>Reading sensors...</span></div>
+      <div id="healthResult"></div>
+      <div class="card">
+        <h2>Habits for a long-lived truck</h2>
+        <ul id="tips" class="tips"></ul>
+      </div>
+    </section>
+
+    <!-- GARAGE -->
+    <section class="view" id="view-garage">
+      <header class="view-head"><h1>Garage</h1>
+        <div class="head-actions"><div id="vehicleTabs" class="tabs"></div></div>
+      </header>
+      <div class="grid2">
+        <div class="card">
+          <h2>Vehicle</h2>
+          <div id="vehicleForm"></div>
+        </div>
+        <div class="card">
+          <h2>Known age-related issues</h2>
+          <div id="knownIssues"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Maintenance</h2>
+        <div id="maintList"></div>
+      </div>
+      <div class="card">
+        <h2>Recent code scans</h2>
+        <div id="scanHistory"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <header class="view-head"><h1>Settings</h1></header>
+      <div class="grid2">
+        <div class="card">
+          <h2>Display</h2>
+          <label class="field"><span>Units</span>
+            <select id="unitsSel"><option value="imperial">Imperial (°F, mph, psi)</option><option value="metric">Metric (°C, km/h, kPa)</option></select>
+          </label>
+        </div>
+        <div class="card">
+          <h2>AI research (optional)</h2>
+          <p class="hint">Paste an Anthropic API key to turn on "Research with AI" on the Codes tab. It searches the web (forums, sites, videos) and writes a fix guide for your exact code and truck. Your key is stored only on this computer. Web search must be enabled by your org admin in the Anthropic Console, and searches are billed to your account.</p>
+          <label class="field"><span>Anthropic API key</span>
+            <input type="password" id="aiKey" placeholder="sk-ant-... (leave blank to keep current)" autocomplete="off">
+          </label>
+          <div id="aiKeyState" class="muted"></div>
+          <label class="field"><span>AI model</span><input type="text" id="aiModel" placeholder="claude-sonnet-4-5"></label>
+          <label class="field"><span>Web search tool version</span><input type="text" id="aiTool" placeholder="web_search_20250305"></label>
+          <div class="row-btns">
+            <button class="btn" id="btnSaveAI">Save</button>
+            <button class="btn ghost" id="btnClearKey">Remove key</button>
+          </div>
+        </div>
+      </div>
+      <p class="disclaimer">Yota Health reads generic OBD-II data. 1996-2000 Toyotas expose far less than modern cars, and Toyota-specific systems (ABS, airbag, 4WD, transmission internals) are not available through a generic adapter. All guidance is general information, not a substitute for a Toyota factory manual or a qualified mechanic.</p>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
