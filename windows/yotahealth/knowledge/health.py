@@ -81,7 +81,7 @@ def evaluate(collector: DiagCollector, dtcs: List[str], pending: List[str],
              has_history: bool, imperial: bool) -> dict:
     f: List[Finding] = []
     disp = vehicles.engine_disp(engine)
-    is_v6 = vehicles.engine_is_v6(engine)
+    two_bank = vehicles.engine_has_two_banks(engine)
 
     def pct(v: float) -> str:
         return f"{v:+.1f}%"
@@ -134,7 +134,7 @@ def evaluate(collector: DiagCollector, dtcs: List[str], pending: List[str],
                          "The ECU is working hard right now to correct the mixture.",
                          "Treat it like the long-term trim finding above."))
 
-    if warm and is_v6:
+    if warm and two_bank:
         l1, l2 = collector.stat(0x07), collector.stat(0x09)
         if l1 and l2 and abs(l1["mean"] - l2["mean"]) > 8:
             f.append(Finding(dtc_db.MODERATE, "The two cylinder banks disagree",

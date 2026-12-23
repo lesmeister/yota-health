@@ -91,6 +91,27 @@ class Store:
                 self._data["active_id"] = vehicle_id
                 self._save()
 
+    def add_vehicle(self) -> str:
+        new = {"id": str(uuid.uuid4()), "nickname": "New vehicle", "year": 2000,
+               "model": "", "engine": "3rz", "odometer": 0, "vin": ""}
+        with self._lock:
+            self._data["vehicles"].append(new)
+            self._data["active_id"] = new["id"]
+            self._save()
+        return new["id"]
+
+    def remove_vehicle(self, vehicle_id: str) -> None:
+        with self._lock:
+            vs = self._data["vehicles"]
+            if len(vs) <= 1:
+                return  # keep at least one vehicle
+            self._data["vehicles"] = [v for v in vs if v["id"] != vehicle_id]
+            self._data["records"] = [r for r in self._data["records"] if r["vehicle_id"] != vehicle_id]
+            self._data["scans"] = [s for s in self._data["scans"] if s["vehicle_id"] != vehicle_id]
+            if self._data.get("active_id") == vehicle_id:
+                self._data["active_id"] = self._data["vehicles"][0]["id"]
+            self._save()
+
     def update_vehicle(self, vehicle_id: str, fields: Dict[str, Any]) -> None:
         allowed = {"nickname", "year", "model", "engine", "odometer", "vin"}
         with self._lock:

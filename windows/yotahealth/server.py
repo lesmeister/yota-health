@@ -285,7 +285,7 @@ class AppServer:
         engine = v.get("engine", "3rz")
         snap["maintenance"] = vehicles.maintenance_status(
             engine, int(v.get("odometer", 0)), self.store.records_for(v.get("id", "")))
-        snap["known_issues"] = vehicles.known_issues(engine)
+        snap["known_issues"] = vehicles.known_issues(engine, v.get("model", ""))
         snap["scan_history"] = self.store.scans_for(v.get("id", ""))
         snap["tips"] = vehicles.GENERAL_TIPS
         snap["engines"] = {k: val["label"] for k, val in vehicles.ENGINES.items()}
@@ -305,6 +305,14 @@ class AppServer:
 
     async def cmd_update_vehicle(self, data, ws):
         self.store.update_vehicle(data.get("id", ""), data.get("fields", {}))
+        await self.send_state(ws)
+
+    async def cmd_add_vehicle(self, data, ws):
+        self.store.add_vehicle()
+        await self.send_state(ws)
+
+    async def cmd_remove_vehicle(self, data, ws):
+        self.store.remove_vehicle(data.get("id", ""))
         await self.send_state(ws)
 
     async def cmd_mark_service(self, data, ws):
@@ -331,6 +339,7 @@ class AppServer:
         "freeze": "cmd_freeze", "readiness": "cmd_readiness", "health": "cmd_health",
         "research": "cmd_research", "set_active": "cmd_set_active", "update_vehicle": "cmd_update_vehicle",
         "mark_service": "cmd_mark_service", "settings": "cmd_settings", "dtc_info": "cmd_dtc_info",
+        "add_vehicle": "cmd_add_vehicle", "remove_vehicle": "cmd_remove_vehicle",
     }
 
     async def ws_handler(self, request: web.Request) -> web.WebSocketResponse:

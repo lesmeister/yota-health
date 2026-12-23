@@ -8,11 +8,15 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Callable, Dict, List, Optional
 
-# Engine types: (key, label, displacement L, has_timing_belt, is_v6)
+# Engine types. banks=2 means two cylinder banks (V6/V8) with per-bank fuel
+# trims and O2 sensors; belt=True means a timing belt on a service interval
+# (otherwise a maintenance-free chain).
 ENGINES: Dict[str, dict] = {
-    "2rz": {"label": "2.4L 2RZ-FE (I4)", "disp": 2.4, "belt": False, "v6": False},
-    "3rz": {"label": "2.7L 3RZ-FE (I4)", "disp": 2.7, "belt": False, "v6": False},
-    "5vz": {"label": "3.4L 5VZ-FE (V6)", "disp": 3.4, "belt": True, "v6": True},
+    "2rz": {"label": "2.4L 2RZ-FE (I4)", "disp": 2.4, "belt": False, "v6": False, "banks": 1},
+    "3rz": {"label": "2.7L 3RZ-FE (I4)", "disp": 2.7, "belt": False, "v6": False, "banks": 1},
+    "5vz": {"label": "3.4L 5VZ-FE (V6)", "disp": 3.4, "belt": True, "v6": True, "banks": 2},
+    "2uz": {"label": "4.7L 2UZ-FE (V8)", "disp": 4.7, "belt": True, "v6": False, "banks": 2},
+    "1gr": {"label": "4.0L 1GR-FE (V6)", "disp": 4.0, "belt": False, "v6": True, "banks": 2},
 }
 
 
@@ -30,6 +34,10 @@ def engine_is_v6(key: str) -> bool:
 
 def engine_has_belt(key: str) -> bool:
     return ENGINES.get(key, ENGINES["3rz"])["belt"]
+
+
+def engine_has_two_banks(key: str) -> bool:
+    return ENGINES.get(key, ENGINES["3rz"]).get("banks", 1) >= 2
 
 
 @dataclass
@@ -63,7 +71,8 @@ MAINTENANCE: List[MaintenanceItem] = [
     MaintenanceItem("brakes", "Brake pads/rotors/lines inspection", 15000, 12,
                     "Look closely at steel brake lines for rust, especially in salted regions.", lambda e: True),
     MaintenanceItem("timingbelt", "Timing belt + tensioner + water pump", 90000, 108,
-                    "5VZ-FE only. A failed belt can wreck the engine - do not stretch this one.", engine_has_belt),
+                    "Belt engines only (3.4L V6, 4.7L V8). Replace as a kit; don't stretch the interval. "
+                    "The 4.0L V6 and the four-cylinders use a maintenance-free chain instead.", engine_has_belt),
     MaintenanceItem("belts", "Drive belts & hoses inspection", 30000, 12,
                     "Look for cracks, glazing, soft or swollen hoses.", lambda e: True),
     MaintenanceItem("pcv", "PCV valve & hoses", 60000, None,
@@ -129,12 +138,17 @@ def maintenance_status(engine: str, odometer: int, records: List[dict], now: Opt
     return out
 
 
-def known_issues(engine: str) -> List[dict]:
+def known_issues(engine: str, model: str = "") -> List[dict]:
     items = [
         {"title": "Frame rust",
-         "detail": "These generations of Tacoma and 4Runner are well known for frame rust. Toyota ran frame "
-                   "service campaigns on some years - ask a Toyota dealer whether your VIN is covered. Inspect "
-                   "yearly and consider undercoating."},
+         "detail": "These generations of Tacoma, 4Runner and Tundra are well known for frame rust - a $3.4B "
+                   "class-action settlement covered frame inspection and replacement on affected trucks "
+                   "(Tundra 2000-2003 were hit hardest). Ask a Toyota dealer whether your VIN was covered, "
+                   "inspect the frame yearly, and consider undercoating."},
+        {"title": "Front lower ball joints",
+         "detail": "A recall covered front lower ball joints on 2004-2006 Tundra/Sequoia and the related "
+                   "Tacoma/4Runner of this era (inadequate housing hardness, risk of separation). Check for "
+                   "clunking or loose steering; confirm the recall was done for your VIN."},
         {"title": "Cracked intake air-duct boot",
          "detail": "The rubber duct between the air flow meter and throttle body cracks with age and leaks "
                    "unmetered air. Symptoms: lean codes (P0171/P0174), rough or high idle. Flex it by hand and "
@@ -144,19 +158,27 @@ def known_issues(engine: str) -> List[dict]:
                    "Toyotas. Replace suspect hoses rather than patching them."},
         {"title": "Original-age O2 sensors and catalytic converter",
          "detail": "If the sensors are original they are well past service life. Rule out sensors and exhaust "
-                   "leaks before blaming the catalytic converter (P0420)."},
+                   "leaks before blaming the catalytic converter (P0420). The V6/V8 have two banks, so there are "
+                   "upstream and downstream sensors on each side."},
     ]
-    if engine == "5vz":
-        items.append({"title": "5VZ-FE: timing belt interval",
-                       "detail": "The 3.4L V6 uses a timing belt. Replace belt, tensioner, idler and water pump "
+    if engine_has_belt(engine):
+        items.append({"title": "Timing belt interval",
+                       "detail": "This engine uses a timing belt. Replace the belt, tensioner, idler and water pump "
                                  "together on schedule - if you have no proof it was done, assume it wasn't."})
+    if engine == "5vz":
         items.append({"title": "5VZ-FE: EGR passage carbon",
                        "detail": "Clogged EGR passages commonly trigger P0401 on this engine. Cleaning the passages "
                                  "is often enough - replace the valve only if it tests bad."})
-    else:
+    if engine in ("2rz", "3rz"):
         items.append({"title": "Idle air control & throttle body deposits",
                        "detail": "A gummed-up throttle body or idle circuit causes surging, cold stalling, or a "
                                  "hunting idle. Clean before replacing parts."})
+    if "tundra" in (model or "").lower():
+        items.append({"title": "Tundra: radiator / transmission (automatics)",
+                       "detail": "The original-style radiator can fail internally and let coolant into the "
+                                 "automatic transmission fluid ('strawberry milkshake'), which destroys the "
+                                 "transmission. Watch for coolant loss, overheating or ATF discoloration; many "
+                                 "owners preemptively fit an upgraded radiator."})
     return items
 
 

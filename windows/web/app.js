@@ -362,13 +362,24 @@ function renderGarage() {
   const v = st.vehicles.find(x => x.id === st.active_id) || st.vehicles[0];
   $("#vehicleForm").innerHTML = `
     <label class="field"><span>Nickname</span><input id="vfNick" value="${esc(v.nickname)}"></label>
+    <div style="display:flex;gap:12px">
+      <label class="field" style="flex:1"><span>Year</span><input id="vfYear" type="number" value="${v.year}"></label>
+      <label class="field" style="flex:2"><span>Model</span><input id="vfModel" value="${esc(v.model || "")}" placeholder="Tacoma, 4Runner, Tundra..."></label>
+    </div>
     <label class="field"><span>Engine</span><select id="vfEngine">${Object.entries(st.engines).map(([k, l]) => `<option value="${k}" ${k === v.engine ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
     <label class="field"><span>Odometer (mi)</span><input id="vfOdo" type="number" value="${v.odometer}"></label>
     ${v.odometer === 0 ? `<p class="hint" style="color:var(--orange)">Enter the odometer so maintenance reminders work. These trucks don't report mileage over OBD.</p>` : ""}
     <p class="hint">Not sure which engine? Check the underhood emissions sticker or the 4th/5th VIN characters.</p>
-    <div class="row-btns"><button class="btn" id="vfSave">Save vehicle</button></div>`;
+    <div class="row-btns"><button class="btn" id="vfSave">Save vehicle</button>
+      <button class="btn danger" id="vfRemove" ${st.vehicles.length <= 1 ? "disabled" : ""}>Remove</button></div>`;
   $("#vfSave").addEventListener("click", () => send({ type: "update_vehicle", id: v.id, fields: {
-    nickname: $("#vfNick").value, engine: $("#vfEngine").value, odometer: parseInt($("#vfOdo").value || "0", 10) } }));
+    nickname: $("#vfNick").value, engine: $("#vfEngine").value,
+    year: parseInt($("#vfYear").value || "0", 10), model: $("#vfModel").value.trim(),
+    odometer: parseInt($("#vfOdo").value || "0", 10) } }));
+  const rm = $("#vfRemove");
+  if (rm) rm.addEventListener("click", () => {
+    if (confirm(`Remove ${v.nickname}? Its service log and scan history will be deleted.`)) send({ type: "remove_vehicle", id: v.id });
+  });
 
   $("#knownIssues").innerHTML = (st.known_issues || []).map(i =>
     `<details class="issue"><summary>${esc(i.title)}</summary><p>${esc(i.detail)}</p></details>`).join("");
@@ -402,6 +413,7 @@ function maintSub(m) {
 }
 
 // ---- settings --------------------------------------------------------------
+$("#btnAddVehicle").addEventListener("click", () => send({ type: "add_vehicle" }));
 $("#unitsSel").addEventListener("change", () => send({ type: "settings", fields: { units: $("#unitsSel").value } }));
 $("#btnSaveAI").addEventListener("click", () => {
   send({ type: "settings", fields: { ai_api_key: $("#aiKey").value, ai_model: $("#aiModel").value.trim(), ai_tool: $("#aiTool").value.trim() } });
