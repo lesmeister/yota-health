@@ -23,7 +23,7 @@ That means either:
 
 Then, in the repo: **Settings -> Pages -> Build and deployment -> Source: GitHub
 Actions**. After the workflow runs, your app is at
-`https://<user>.github.io/yota-health/webapp/`.
+`https://<user>.github.io/yota-health/`.
 
 ## Using it
 1. On iPhone/iPad: install **Bluefy** from the App Store. Pair the Veepeak in iOS
